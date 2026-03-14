@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Cat Hunter</title>
+
+<style>
+
+body{
+background:#111;
+color:white;
+font-family:Arial;
+text-align:center;
+margin:0;
+padding:10px;
+}
+
+#game{
+width:95vw;
+max-width:500px;
+height:65vh;
+max-height:500px;
+background:#1c1c1c;
+margin:auto;
+position:relative;
+overflow:hidden;
+border-radius:10px;
+border:3px solid white;
+}
+
+.item{
+position:absolute;
+font-size:55px;
+cursor:pointer;
+}
+
+button{
+font-size:18px;
+padding:10px 18px;
+margin:6px;
+border-radius:6px;
+border:none;
+background:#2e7dff;
+color:white;
+}
+
+input{
+font-size:18px;
+padding:8px;
+margin:5px;
+border-radius:6px;
+border:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🐱 Cat Hunter</h1>
+
+<input id="name" placeholder="Seu nome">
+<button onclick="startGame()">Jogar</button>
+
+<h2>Pontos: <span id="score">0</span></h2>
+<h2>Tempo: <span id="time">30</span></h2>
+
+<div id="game"></div>
+
+<h2>🏆 Ranking</h2>
+<div id="ranking"></div>
+
+<audio id="meow">
+<source src="https://www.soundjay.com/meow/sounds/cat-meow-2.mp3">
+</audio>
+
+<audio id="boom">
+<source src="https://www.soundjay.com/explosion/sounds/explosion-01.mp3">
+</audio>
+
+<script>
+
+let score=0
+let time=30
+let running=false
+
+let game=document.getElementById("game")
+
+function startGame(){
+
+let name=document.getElementById("name").value
+
+if(name==""){
+alert("Digite seu nome")
+return
+}
+
+score=0
+time=30
+running=true
+
+game.innerHTML=""
+
+document.getElementById("score").innerText=score
+document.getElementById("time").innerText=time
+
+document.getElementById("meow").play()
+
+spawnLoop()
+timer()
+
+}
+
+function timer(){
+
+let t=setInterval(()=>{
+
+if(!running){
+clearInterval(t)
+return
+}
+
+time--
+
+document.getElementById("time").innerText=time
+
+if(time<=0){
+
+running=false
+
+updateRanking()
+
+alert("Fim de jogo! Pontos: "+score)
+
+}
+
+},1000)
+
+}
+
+function spawnLoop(){
+
+if(!running) return
+
+spawnItem()
+
+let speed=225
+
+if(time<=20) speed=160
+if(time<=10) speed=110
+if(time<=5) speed=75
+
+setTimeout(spawnLoop,speed)
+
+}
+
+function spawnItem(){
+
+let item=document.createElement("div")
+
+let type=Math.random()<0.25 ? "bomb":"cat"
+
+item.className="item"
+
+if(type=="cat") item.innerHTML="🐱"
+if(type=="bomb") item.innerHTML="💣"
+
+item.dataset.type=type
+
+let maxX=game.clientWidth-60
+let maxY=game.clientHeight-60
+
+item.style.left=Math.random()*maxX+"px"
+item.style.top=Math.random()*maxY+"px"
+
+item.onclick=function(){
+
+if(type=="cat"){
+score++
+}
+
+if(type=="bomb"){
+score-=10
+document.getElementById("boom").play()
+}
+
+document.getElementById("score").innerText=score
+
+game.removeChild(item)
+
+}
+
+game.appendChild(item)
+
+setTimeout(()=>{
+if(game.contains(item)) game.removeChild(item)
+},750)
+
+}
+
+function updateRanking(){
+
+let ranking=JSON.parse(localStorage.getItem("ranking")||"[]")
+
+ranking.push({
+name:document.getElementById("name").value,
+score:score
+})
+
+ranking.sort((a,b)=>b.score-a.score)
+
+ranking=ranking.slice(0,3)
+
+localStorage.setItem("ranking",JSON.stringify(ranking))
+
+showRanking()
+
+}
+
+function showRanking(){
+
+let ranking=JSON.parse(localStorage.getItem("ranking")||"[]")
+
+let html=""
+
+ranking.forEach((p,i)=>{
+html+=`${i+1}º ${p.name} - ${p.score}<br>`
+})
+
+document.getElementById("ranking").innerHTML=html
+
+}
+
+showRanking()
+
+</script>
+
+</body>
+</html>
